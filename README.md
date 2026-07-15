@@ -1,85 +1,269 @@
-# LeetCode AI Auto-Solver (learning project)
+# 🚀 LeetCode AI Auto-Solver
 
-A Chrome (MV3) extension that: scrapes the current LeetCode problem → sends it to an LLM
-(Google Gemini or Anthropic) → fills the generated code into the Monaco editor → optionally
-runs/submits it, with a couple of trigger modes (manual, after N failed attempts, or "protect my
-streak").
+An AI-powered Chrome Extension that automatically fetches the current LeetCode problem, generates an optimized solution using an LLM (Groq API), and fills the solution directly into the LeetCode editor.
 
-Built as a learning exercise in extension architecture, isolated-world vs page-world scripting,
-LLM API integration, and alarm-based trigger workflows.
+> ⚠️ This extension is intended for educational purposes, learning, and productivity assistance. Users should review the generated solution before submitting.
 
-> **Heads up:** automated submissions likely conflict with LeetCode's Terms of Service, and a
-> streak/stat produced this way isn't a genuine skill signal. Default `autoSubmit` is OFF — the
-> extension fills the editor and lets you review/submit. Flip it on only if you understand and
-> accept that tradeoff (e.g. a private practice account, not one you show to employers).
+---
 
-## File overview
+# ✨ Features
 
-| File | World | Purpose |
-|---|---|---|
-| `manifest.json` | — | MV3 config, permissions, content script registration |
-| `content.js` | isolated | Scrapes problem via LeetCode GraphQL, bridges messages to `inject.js` |
-| `inject.js` | page (MAIN) | Talks to `window.monaco` directly, clicks Run/Submit |
-| `background.js` | service worker | Calls the LLM API (Gemini or Anthropic), orchestrates the flow, manages `chrome.alarms` triggers |
-| `popup.html/js` | — | Main settings + "Solve current problem now" button |
-| `options.html/js` | — | Advanced settings (custom prompt instructions, language override) |
+- 📖 Automatically extracts the current LeetCode problem.
+- 🤖 Generates optimized solutions using Groq LLM.
+- 💻 Automatically fills the generated solution into the LeetCode Monaco editor.
+- ⚙️ Configurable AI model.
+- 🔑 Secure local API key storage using Chrome Storage.
+- 🚀 Manual solve mode.
+- 📌 Optional auto-submit support.
+- 📝 Preserves LeetCode function signature.
+- ⚡ Fast inference powered by Groq.
 
-### Why two scripts talk to Monaco via `postMessage`
+---
 
-Content scripts execute in an **isolated world** — they share the DOM with the page but not its
-JS globals, so `window.monaco` is `undefined` from `content.js`. `inject.js` is injected as a real
-`<script>` tag, so it runs in the page's own world and *can* see `window.monaco`. The two
-communicate via `window.postMessage`, which is the standard bridge pattern for this situation.
+# 🛠 Tech Stack
 
-## Setup
+- JavaScript (ES6)
+- Chrome Extension Manifest V3
+- Groq API
+- HTML
+- CSS
+- Chrome Storage API
+- Monaco Editor Integration
 
-1. **Get an API key:**
-   - **Google Gemini (default provider):** go to [Google AI Studio](https://aistudio.google.com/),
-     sign in, and generate an API key (starts with `AIza...`).
-   - **Anthropic (alternative provider):** get a key from
-     [console.anthropic.com](https://console.anthropic.com).
-2. **Load the extension unpacked:**
-   - Chrome → `chrome://extensions` → enable "Developer mode" (top right) → "Load unpacked" →
-     select this folder.
-3. **Configure it:** click the extension icon → choose a provider (Gemini is selected by
-   default) → paste your API key → set the model (defaults to `gemini-2.5-flash`) → save.
-4. **Navigate to a problem:** e.g. `https://leetcode.com/problems/two-sum/` (must be logged in
-   to LeetCode for the GraphQL scrape and streak-check to work).
-5. Click **"Solve current problem now"** in the popup.
+---
 
-## Debug checklist (things that commonly break)
+# 📂 Project Structure
 
-- **"Monaco editor instance not found"** — Open DevTools on the problem page and run
-  `window.monaco` in the console. If `undefined`, LeetCode may have changed how/when the editor
-  library attaches to `window`; you may need to poll for it in `inject.js` instead of checking once.
-- **GraphQL fields missing / `fetchProblem` throws** — Open the Network tab, reload the problem
-  page, find the `graphql` request LeetCode itself makes, and diff its query against the one in
-  `content.js`. LeetCode occasionally renames/removes fields.
-- **Run/Submit buttons don't click** — Inspect the actual button in DevTools and check its
-  `data-e2e-locator` attribute still matches `console-run-button` / `console-submit-button`.
-  If LeetCode changed it, update the values in `inject.js`.
-- **Nothing happens when clicking "Solve now"** — Open the service worker console
-  (`chrome://extensions` → your extension → "service worker" link) to see `background.js` errors,
-  and the page console for `content.js`/`inject.js` errors.
-- **Gemini API errors** — `background.js` surfaces the HTTP status in the popup: `401` means an
-  invalid key, `403` usually means quota/access issues on your Google AI Studio project, `404`
-  means the model name doesn't exist (check spelling, e.g. `gemini-2.5-flash`), `429` means you're
-  rate-limited. Confirm `host_permissions` in `manifest.json` includes
-  `https://generativelanguage.googleapis.com/*`.
-- **Anthropic API errors** — Same status-code handling applies; confirm `host_permissions`
-  includes `https://api.anthropic.com/*` and that your key has quota.
-- **Streak-protect notification never fires** — `chrome.alarms` minimum granularity is roughly
-  a minute; check `chrome://extensions` → service worker console for alarm scheduling logs, and
-  confirm `hasSolvedToday()` isn't silently returning `null` because the submissions API call failed
-  (it requires an active LeetCode session cookie).
+```
+LeetCode-AI-Auto-Solver/
+│
+├── background.js          # Handles API communication and business logic
+├── content.js             # Extracts problem details from LeetCode
+├── inject.js              # Injects generated code into Monaco editor
+├── popup.html             # Extension UI
+├── popup.js               # Popup functionality
+├── options.html           # Extension options page
+├── manifest.json          # Chrome Extension Manifest
+├── icons/
+│   ├── icon16.png
+│   ├── icon48.png
+│   └── icon128.png
+└── README.md
+```
 
-## Suggested extensions if you keep building this
+---
 
-- Poll `chrome.alarms` more granularly and re-check streak status closer to midnight using the
-  `streakGraceMinutes` option (currently stored but not yet wired into alarm timing — a good next
-  exercise).
-- Add a diff view in the popup showing the LLM's solution before filling the editor.
-- Track pass/fail history locally so `on-failure` trigger mode can count consecutive fails per
-  problem (currently the setting exists but the counting logic isn't implemented yet — another
-  good exercise: listen for submission results via `inject.js` and increment a counter in
-  `chrome.storage.local`).
+# ⚙️ Installation
+
+## 1. Clone the repository
+
+```bash
+git clone https://github.com/yourusername/LeetCode-AI-Auto-Solver.git
+```
+
+or download the ZIP and extract it.
+
+---
+
+## 2. Open Chrome Extensions
+
+Go to
+
+```
+chrome://extensions/
+```
+
+Enable
+
+```
+Developer Mode
+```
+
+Click
+
+```
+Load Unpacked
+```
+
+Select the project folder.
+
+---
+
+# 🔑 Getting a Groq API Key
+
+1. Visit
+
+https://console.groq.com/keys
+
+2. Login or create an account.
+
+3. Create a new API key.
+
+4. Copy the generated key.
+
+Example:
+
+```
+gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+---
+
+# 🚀 Usage
+
+1. Open any LeetCode problem.
+
+2. Click the extension icon.
+
+3. Select
+
+```
+Provider:
+Groq
+```
+
+4. Enter your model.
+
+Recommended:
+
+```
+llama-3.3-70b-versatile
+```
+
+or
+
+```
+llama-3.1-8b-instant
+```
+
+5. Paste your Groq API Key.
+
+6. Click
+
+```
+Save Settings
+```
+
+7. Click
+
+```
+Solve Current Problem Now
+```
+
+The generated solution will automatically populate the LeetCode editor.
+
+---
+
+# 🧠 Supported Models
+
+Examples include:
+
+- llama-3.3-70b-versatile
+- llama-3.1-8b-instant
+- openai/gpt-oss-20b *(if available on your Groq account)*
+
+---
+
+# 📸 Screenshots
+
+## Extension Popup
+
+*(Add a screenshot here)*
+
+---
+
+## Generated Solution
+
+*(Add a screenshot here)*
+
+---
+
+## Working Demo
+
+*(Optional GIF demonstrating the extension)*
+
+---
+
+# 🔄 Workflow
+
+```
+LeetCode Problem
+        │
+        ▼
+Content Script
+        │
+        ▼
+Background Service Worker
+        │
+        ▼
+Groq API
+        │
+        ▼
+Generated Solution
+        │
+        ▼
+Inject.js
+        │
+        ▼
+Monaco Editor
+```
+
+---
+
+# 🔒 Security
+
+- API keys are stored locally using Chrome Storage.
+- Keys are never hardcoded.
+- No user credentials are collected.
+- Communication occurs directly between the extension and Groq API.
+
+---
+
+# ⚠️ Limitations
+
+- Requires a valid Groq API key.
+- AI-generated solutions may occasionally require manual review.
+- Performance depends on the selected LLM model.
+- Free-tier API limits may apply.
+
+---
+
+# 🚀 Future Improvements
+
+- Multi-provider support (OpenAI, Anthropic, Gemini).
+- Automatic language detection.
+- One-click explanation of generated code.
+- Solution optimization mode.
+- Code complexity analysis.
+- Local caching of previous solutions.
+- Retry mechanism for API rate limits.
+- Dark mode improvements.
+
+---
+
+# 👩‍💻 Author
+
+**Aditi Gemini**
+
+B.Tech Computer Science Engineering
+
+---
+
+# ⭐ If you found this project useful
+
+Please consider giving it a ⭐ on GitHub!
+
+---
+
+# 📜 License
+
+This project is licensed under the MIT License.
+
+```
+MIT License
+
+Copyright (c) 2026 Aditi Gemini
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files...
+```
