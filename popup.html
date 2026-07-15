@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LeetCode AI Auto-Solver</title>
+  <style>
+    body {
+      width: 320px;
+      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 14px;
+      color: #1c1c1c;
+    }
+    h1 {
+      font-size: 15px;
+      margin: 0 0 10px;
+    }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin: 10px 0 4px;
+      color: #444;
+    }
+    select, input[type="text"], input[type="password"], input[type="number"] {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .row label { margin: 0; }
+    button {
+      width: 100%;
+      margin-top: 12px;
+      padding: 9px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #solveBtn { background: #ffa116; color: #1c1c1c; }
+    #solveBtn:disabled {
+      background: #f0d9b0;
+      color: #8a7350;
+      cursor: not-allowed;
+    }
+    #saveBtn { background: #2cbb5d; color: white; }
+    #status {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #555;
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    #status.error { color: #c0392b; }
+    .hint {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+    a { color: #ffa116; }
+  </style>
+</head>
+<body>
+  <h1>LeetCode AI Auto-Solver</h1>
+
+  <label for="provider">LLM Provider</label>
+  <select id="provider">
+    <option value="groq">Groq</option>
+    <option value="anthropic">Anthropic</option>
+  </select>
+
+  <label for="model">Model</label>
+  <input type="text" id="model" placeholder="e.g. llama-3.3-70b-versatile" />
+
+  <label for="apiKey">API Key</label>
+  <input type="password" id="apiKey" placeholder="gsk_..." />
+  <div class="hint">Stored locally in chrome.storage.sync, never sent anywhere but the provider.</div>
+
+  <label for="trigger">Automation trigger</label>
+  <select id="trigger">
+    <option value="manual">Manual only (click Solve Now)</option>
+    <option value="on-failure">After N failed submissions</option>
+    <option value="streak-protect">Protect daily streak</option>
+  </select>
+
+  <div id="failureThresholdRow" style="display:none">
+    <label for="failureThreshold">Failed attempts before offering to auto-solve</label>
+    <input type="number" id="failureThreshold" min="1" max="10" />
+  </div>
+
+  <div id="streakHourRow" style="display:none">
+    <label for="streakHour">Check streak at (24h local time)</label>
+    <input type="number" id="streakHour" min="0" max="23" />
+  </div>
+
+  <div class="row">
+    <input type="checkbox" id="autoSubmit" />
+    <label for="autoSubmit">Auto-submit generated code (off = fill editor only)</label>
+  </div>
+
+  <button id="saveBtn">Save settings</button>
+  <button id="solveBtn">Solve current problem now</button>
+
+  <div id="status"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

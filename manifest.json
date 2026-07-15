@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "LeetCode AI Auto-Solver",
+  "version": "1.0.0",
+  "description": "Fetches the current LeetCode problem, generates a solution with an LLM, and can auto-fill/submit it based on configurable triggers.",
+
+  "permissions": [
+    "storage",
+    "alarms",
+    "scripting",
+    "activeTab",
+    "notifications"
+  ],
+
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://api.anthropic.com/*",
+    "https://api.groq.com/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+
+  "options_page": "options.html",
+
+  "content_scripts": [
+    {
+      "matches": ["https://leetcode.com/problems/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+
+  "web_accessible_resources": [
+    {
+      "resources": ["inject.js"],
+      "matches": ["https://leetcode.com/*"]
+    }
+  ]
+}
