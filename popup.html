@@ -1,115 +1,384 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <title>LeetCode AI Auto-Solver</title>
   <style>
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f8f9fa;
+      --bg-card: #f1f3f5;
+      --text-primary: #1e293b;
+      --text-secondary: #64748b;
+      --border-color: #e2e8f0;
+      --accent: #ffa116;
+      --accent-hover: #e08e10;
+      --success: #22c55e;
+      --error: #ef4444;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #0f172a;
+      --bg-secondary: #1e293b;
+      --bg-card: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border-color: #334155;
+      --accent: #ffa116;
+      --accent-hover: #fbbf24;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
     body {
-      width: 320px;
-      font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-      padding: 14px;
-      color: #1c1c1c;
+      width: 360px;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      box-sizing: border-box;
     }
-    h1 {
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .header h1 {
       font-size: 15px;
-      margin: 0 0 10px;
+      font-weight: 700;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
+
+    .theme-toggle {
+      background: none;
+      border: none;
+      font-size: 16px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      padding: 4px;
+      margin: 0;
+    }
+
+    .nav-tabs {
+      display: flex;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 4px;
+      background: none;
+      border: none;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin: 0;
+      border-radius: 0;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 14px;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    .metric-card .title {
+      color: var(--text-secondary);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-card .value {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     label {
       display: block;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
       margin: 10px 0 4px;
-      color: #444;
+      color: var(--text-secondary);
     }
+
     select, input[type="text"], input[type="password"], input[type="number"] {
       width: 100%;
       box-sizing: border-box;
-      padding: 6px 8px;
-      border: 1px solid #ccc;
+      padding: 7px 9px;
+      border: 1px solid var(--border-color);
       border-radius: 6px;
-      font-size: 13px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 12px;
     }
+
     .row {
       display: flex;
       align-items: center;
       gap: 8px;
       margin-top: 10px;
     }
-    .row label { margin: 0; }
+
+    .row label {
+      margin: 0;
+    }
+
     button {
       width: 100%;
-      margin-top: 12px;
+      margin-top: 10px;
       padding: 9px;
       border: none;
       border-radius: 6px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
+      transition: background 0.15s ease;
     }
-    #solveBtn { background: #ffa116; color: #1c1c1c; }
+
+    #solveBtn {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    #solveBtn:hover {
+      background: var(--accent-hover);
+    }
+
     #solveBtn:disabled {
-      background: #f0d9b0;
-      color: #8a7350;
+      opacity: 0.6;
       cursor: not-allowed;
     }
-    #saveBtn { background: #2cbb5d; color: white; }
+
+    #saveBtn {
+      background: var(--success);
+      color: white;
+    }
+
+    .secondary-btn {
+      background: var(--bg-card);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+
+    .secondary-btn:hover {
+      background: var(--border-color);
+    }
+
     #status {
-      margin-top: 10px;
-      font-size: 12px;
-      color: #555;
+      margin-top: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      background: var(--bg-card);
+      color: var(--text-primary);
       white-space: pre-wrap;
-      max-height: 140px;
+      max-height: 120px;
       overflow-y: auto;
     }
-    #status.error { color: #c0392b; }
-    .hint {
-      font-size: 11px;
-      color: #888;
-      margin-top: 2px;
+
+    #status.error {
+      background: #fef2f2;
+      color: var(--error);
+      border: 1px solid #fecaca;
     }
-    a { color: #ffa116; }
+
+    .output-panel {
+      margin-top: 10px;
+      padding: 8px;
+      background: var(--bg-card);
+      border-radius: 6px;
+      font-size: 11px;
+      max-height: 180px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      display: none;
+    }
+
+    .hint {
+      font-size: 10px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10px;
+    }
+
+    .history-table th, .history-table td {
+      padding: 6px 4px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
   </style>
 </head>
 <body>
-  <h1>LeetCode AI Auto-Solver</h1>
-
-  <label for="provider">LLM Provider</label>
-  <select id="provider">
-    <option value="groq">Groq</option>
-    <option value="anthropic">Anthropic</option>
-  </select>
-
-  <label for="model">Model</label>
-  <input type="text" id="model" placeholder="e.g. llama-3.3-70b-versatile" />
-
-  <label for="apiKey">API Key</label>
-  <input type="password" id="apiKey" placeholder="gsk_..." />
-  <div class="hint">Stored locally in chrome.storage.sync, never sent anywhere but the provider.</div>
-
-  <label for="trigger">Automation trigger</label>
-  <select id="trigger">
-    <option value="manual">Manual only (click Solve Now)</option>
-    <option value="on-failure">After N failed submissions</option>
-    <option value="streak-protect">Protect daily streak</option>
-  </select>
-
-  <div id="failureThresholdRow" style="display:none">
-    <label for="failureThreshold">Failed attempts before offering to auto-solve</label>
-    <input type="number" id="failureThreshold" min="1" max="10" />
+  <div class="header">
+    <h1>🚀 LeetCode AI Auto-Solver</h1>
+    <button class="theme-toggle" id="themeToggleBtn" title="Toggle Light/Dark Theme">🌙</button>
   </div>
 
-  <div id="streakHourRow" style="display:none">
-    <label for="streakHour">Check streak at (24h local time)</label>
-    <input type="number" id="streakHour" min="0" max="23" />
+  <div class="nav-tabs">
+    <button class="tab-btn active" data-tab="tab-solve">⚡ Solve</button>
+    <button class="tab-btn" data-tab="tab-suite">🧠 AI Suite</button>
+    <button class="tab-btn" data-tab="tab-history">📜 History</button>
+    <button class="tab-btn" data-tab="tab-settings">⚙️ Settings</button>
   </div>
 
-  <div class="row">
-    <input type="checkbox" id="autoSubmit" />
-    <label for="autoSubmit">Auto-submit generated code (off = fill editor only)</label>
+  <!-- TAB 1: SOLVE DASHBOARD -->
+  <div class="tab-content active" id="tab-solve">
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="title">Provider</div>
+        <div class="value" id="displayProvider">Groq</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Model</div>
+        <div class="value" id="displayModel">llama-3.3-70b</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Response Latency</div>
+        <div class="value" id="displayLatency">-- ms</div>
+      </div>
+      <div class="metric-card">
+        <div class="title">Status</div>
+        <div class="value" id="displayStatus">Ready</div>
+      </div>
+    </div>
+
+    <label for="solveMode">Solution Mode</label>
+    <select id="solveMode">
+      <option value="solve">Single Optimal Solution</option>
+      <option value="multi-solution">Multi-Solution (Brute/Better/Optimal)</option>
+    </select>
+
+    <button id="solveBtn">Solve Current Problem Now</button>
+    <button id="solveAndNextBtn" style="background: #8b5cf6; color: white;">⏩ Solve, Auto-Submit & Next Problem</button>
+
+    <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-color);">
+      <label for="batchCount">Batch Question Count</label>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input type="number" id="batchCount" min="1" max="50" value="2" style="width: 70px;" />
+        <button id="batchSolveBtn" style="margin:0; background: #e11d48; color: white;">🔁 Solve N Problems</button>
+      </div>
+      <button id="stopBatchBtn" style="background: #475569; color: white; display: none; margin-top: 6px;">⛔ Stop Batch Loop</button>
+    </div>
   </div>
 
-  <button id="saveBtn">Save settings</button>
-  <button id="solveBtn">Solve current problem now</button>
+  <!-- TAB 2: AI SUITE -->
+  <div class="tab-content" id="tab-suite">
+    <button class="secondary-btn" id="explainBtn">📖 Explain Problem & Algorithm</button>
+    <button class="secondary-btn" id="reviewBtn">🔍 Code Review Current Editor</button>
+    <button class="secondary-btn" id="testcasesBtn">🧪 Generate Test Cases</button>
+    <div class="output-panel" id="aiSuiteOutput"></div>
+  </div>
+
+  <!-- TAB 3: HISTORY -->
+  <div class="tab-content" id="tab-history">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:11px; font-weight:600; color:var(--text-secondary);">Recent Solutions</span>
+      <button class="secondary-btn" id="clearHistoryBtn" style="width:auto; padding:3px 8px; margin:0; font-size:10px;">Clear</button>
+    </div>
+    <div style="max-height: 220px; overflow-y: auto;">
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Problem</th>
+            <th>Lang</th>
+            <th>Provider</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          <tr><td colspan="4" style="text-align:center; color:var(--text-secondary);">No history recorded yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: SETTINGS -->
+  <div class="tab-content" id="tab-settings">
+    <label for="provider">LLM Provider</label>
+    <select id="provider">
+      <option value="groq" selected>Groq (Llama-3.3-70b - Fast & Free)</option>
+      <option value="gemini">Google Gemini</option>
+      <option value="anthropic">Anthropic (Claude)</option>
+      <option value="openai">OpenAI (GPT-4o)</option>
+      <option value="openrouter">OpenRouter</option>
+      <option value="deepseek">DeepSeek</option>
+    </select>
+
+    <label for="model">Model Name</label>
+    <input type="text" id="model" placeholder="llama-3.3-70b-versatile" />
+
+    <label for="apiKey">API Key</label>
+    <input type="password" id="apiKey" placeholder="gsk_..." />
+    <div class="hint">Stored securely in chrome.storage.sync.</div>
+
+    <label for="trigger">Automation Trigger</label>
+    <select id="trigger">
+      <option value="manual">Manual only (Click Solve Now)</option>
+      <option value="on-failure">After N failed submissions</option>
+      <option value="streak-protect">Protect daily streak</option>
+    </select>
+
+    <div id="failureThresholdRow" style="display:none">
+      <label for="failureThreshold">Failed attempts before auto-solve</label>
+      <input type="number" id="failureThreshold" min="1" max="10" />
+    </div>
+
+    <div id="streakHourRow" style="display:none">
+      <label for="streakHour">Check streak at (24h local time)</label>
+      <input type="number" id="streakHour" min="0" max="23" />
+    </div>
+
+    <div class="row">
+      <input type="checkbox" id="autoSubmit" />
+      <label for="autoSubmit">Auto-submit generated code</label>
+    </div>
+
+    <button id="saveBtn">Save Settings</button>
+  </div>
 
   <div id="status"></div>
 

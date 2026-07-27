@@ -4,13 +4,15 @@ const ADVANCED_DEFAULTS = {
   customInstructions: "",
   langOverride: "",
   streakGraceMinutes: 30,
+  enableCache: true,
 };
 
 async function load() {
   const stored = await chrome.storage.sync.get(ADVANCED_DEFAULTS);
-  $("customInstructions").value = stored.customInstructions;
-  $("langOverride").value = stored.langOverride;
-  $("streakGraceMinutes").value = stored.streakGraceMinutes;
+  if ($("customInstructions")) $("customInstructions").value = stored.customInstructions || "";
+  if ($("langOverride")) $("langOverride").value = stored.langOverride || "";
+  if ($("streakGraceMinutes")) $("streakGraceMinutes").value = stored.streakGraceMinutes || 30;
+  if ($("enableCache")) $("enableCache").checked = stored.enableCache !== false;
 }
 
 async function save() {
@@ -18,10 +20,18 @@ async function save() {
     customInstructions: $("customInstructions").value.trim(),
     langOverride: $("langOverride").value.trim(),
     streakGraceMinutes: parseInt($("streakGraceMinutes").value, 10) || 30,
+    enableCache: $("enableCache").checked,
   });
-  $("status").textContent = "Saved.";
-  setTimeout(() => ($("status").textContent = ""), 2000);
+  $("status").textContent = "Advanced settings saved successfully.";
+  setTimeout(() => ($("status").textContent = ""), 3000);
+}
+
+async function clearCache() {
+  await chrome.storage.local.remove(["solutionCache", "problemCache"]);
+  $("status").textContent = "Local solution cache cleared.";
+  setTimeout(() => ($("status").textContent = ""), 3000);
 }
 
 document.addEventListener("DOMContentLoaded", load);
-$("saveBtn").addEventListener("click", save);
+if ($("saveBtn")) $("saveBtn").addEventListener("click", save);
+if ($("clearCacheBtn")) $("clearCacheBtn").addEventListener("click", clearCache);
