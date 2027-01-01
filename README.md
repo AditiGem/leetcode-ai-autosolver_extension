@@ -1,137 +1,87 @@
-# 🚀 LeetCode AI Auto-Solver (Production Grade)
+# LeetCode AI Auto-Solver
 
-An enterprise-grade Chrome Extension (Manifest V3) that automatically extracts LeetCode problem details, generates optimal solutions via multi-provider AI integrations, formats code cleanly, and injects it into LeetCode's Monaco Editor while preserving undo history and cursor state.
+A Manifest V3 Chrome extension that extracts LeetCode problem details, sends prompts to a configurable LLM provider, generates coding solutions, and inserts generated code into LeetCode's Monaco editor. It also includes explanation, code review, test generation, multi-solution, history, and batch workflows.
 
----
+## Features
 
-## 🏗️ Extension Architecture & Execution Pipeline
+- Extracts problem statements and relevant page information using page scripts, with a DOM/GraphQL-based extraction flow.
+- Supports Groq, Gemini, Claude, OpenAI, OpenRouter, and DeepSeek provider integrations.
+- Generates solutions, explains problems/algorithms, reviews current editor code, and generates test cases.
+- Supports multiple languages and multi-solution generation.
+- Inserts generated code into the Monaco editor.
+- Supports auto-submit, next-question navigation, and batch-solving workflows.
+- Stores solution history and settings using Chrome extension storage.
+- Includes popup settings and a separate advanced options page for custom prompts and extension preferences.
 
-```
-┌────────────────────────┐      ┌─────────────────────────┐      ┌────────────────────────┐
-│  Popup / Options UI    │ ───► │  Background Worker      │ ───► │  LLM AI Providers      │
-│  (Dashboard & Config)  │ ◄─── │  (Engine & Strategy)    │ ◄─── │  (Groq, Gemini, etc.)  │
-└────────────────────────┘      └─────────────────────────┘      └────────────────────────┘
-                                            │
-                                            ▼
-                                ┌─────────────────────────┐
-                                │  Content Script         │
-                                │  (GraphQL + DOM Scraper)│
-                                └─────────────────────────┘
-                                            │
-                                     postMessage Bridge
-                                            ▼
-                                ┌─────────────────────────┐
-                                │  Inject Script          │
-                                │  (Page World / Monaco)  │
-                                └─────────────────────────┘
-```
+## Screenshots
 
----
+The popup capture shows the provider/model status, single-problem solving, auto-submit and next-problem workflow, and batch-solving controls.
 
-## 🔄 End-to-End Workflow Diagram
+<p align="center">
+  <img src="assets/screenshots/01-extension-popup-and-workflows.webp" width="520" alt="LeetCode AI Auto-Solver extension popup and workflow controls" />
+</p>
 
-```
-User Click / Trigger Alarm
-            │
-            ▼
-[ background.js ] Send FETCH_PROBLEM & GET_CURRENT_LANGUAGE to Content Script
-            │
-            ▼
-[ content.js ] ──► (1) Attempt LeetCode GraphQL fetch (with exponential backoff retries)
-            │      (2) Fallback to DOM Scraper if GraphQL is blocked or unauthenticated
-            │
-            ▼
-[ background.js ] ──► Formats structured Prompt via PromptBuilder Module
-            │     ──► Queries AI Provider (Groq default: llama-3.3-70b-versatile)
-            │     ──► Sanitizes AI output (Strips markdown fences, backticks, conversational preamble)
-            │     ──► Stores solution in cache & local history tracker
-            │
-            ▼
-[ content.js ] Forward SET_EDITOR_CODE to Inject Script via postMessage
-            │
-            ▼
-[ inject.js ] ──► Waits for window.monaco editor initialization
-            ──► Preserves current selection & cursor position
-            ──► Applies code replacement via executeEdits & pushUndoStop
-            ──► (Optional) Clicks Submit button & returns result banner text
+## Architecture
+
+```text
+LeetCode page
+    |
+    v
+Content script — problem extraction and page events
+    |
+    v
+Background service worker — prompts, provider dispatch, workflow control
+    |
+    v
+Configured LLM provider
+    |
+    v
+Generated response
+    |
+    v
+Injected editor bridge — Monaco code insertion / submission interaction
 ```
 
----
+## LLM providers
 
-## 🌟 Key Features & Technical Capabilities
+Provider request implementations are present for Groq, Gemini, Claude, OpenAI, OpenRouter, and DeepSeek. Groq has been confirmed in the owner's Chrome testing. The other provider integrations are implemented in the source but have not all been independently live-tested with their own API credentials.
 
-1. **Multi-Provider AI Abstraction Layer**:
-   - **Groq** (Default - `llama-3.3-70b-versatile`)
-   - **Google Gemini** (`gemini-2.5-flash`)
-   - **Anthropic Claude** (`claude-sonnet-4-6`)
-   - **OpenAI** (`gpt-4o-mini`)
-   - **OpenRouter** (`meta-llama/llama-3.3-70b-instruct`)
-   - **DeepSeek** (`deepseek-chat`)
+## Testing status
 
-2. **Robust Problem Scraper**:
-   - Primary: High-speed GraphQL question fetch with backoff retries.
-   - Fallback: Comprehensive DOM Scraper parsing problem title, difficulty tags, description text, and starter code.
-   - SPA Navigation Detection: MutationObserver + `popstate`/`hashchange` listeners.
+The extension has been tested in Google Chrome with Groq solution generation and Monaco Editor code insertion. The owner has also confirmed that the **auto-submit, next-question, and batch buttons work properly** in their testing.
 
-3. **Advanced Monaco Editor Bridge (`inject.js`)**:
-   - Polling retry mechanism for dynamic editor initialization.
-   - Cursor position & text selection preservation.
-   - Undo history stack preservation (`executeEdits` + `pushUndoStop`).
-   - Broad language support: Python 3, C++, Java, JavaScript, TypeScript, Go, Rust, Kotlin, Swift.
+Other provider integrations and advanced features are implemented in the codebase; this statement does not claim that every provider, problem type, or submission outcome has been exhaustively tested. Programmatic submission interaction is implemented, but acceptance/rejection outcomes remain dependent on LeetCode's response and should be checked in the interface.
 
-4. **Production AI Tooling Suite & Automation**:
-   - **Single Solution**: Generates clean, directly executable code with zero commentary.
-   - **⏩ Solve, Auto-Submit & Next Question**: Automates solving, editor filling, submitting to judge, and navigating to the next problem in a single click.
-   - **🔁 Custom Batch Auto-Solver Mode**: Configurable question count $N$ (e.g. 2, 5, 10 problems) to automatically solve, submit, and transition across $N$ consecutive questions automatically.
-   - **Multi-Solution Mode**: Returns Brute Force, Better, and Optimal solutions.
-   - **Code Review Mode**: Analyzes current editor code for bugs, optimizations, and clean code refactorings.
-   - **Code Explanation**: Structured algorithm analysis, time & space complexity, edge case breakdown.
-   - **Test Case Generator**: Generates sample cases, boundary conditions, stress tests, and hidden test guesses.
+## Installation
 
-5. **Performance & Security**:
-   - AbortController request timeouts & HTTP error code handling (401, 403, 404, 429, 500).
-   - In-memory solution caching to minimize API usage.
-   - Persistent solution history logger stored in `chrome.storage.local`.
-   - Dark & Light mode theme support.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/AditiGem/leetcode-ai-autosolver_extension.git
+   cd leetcode-ai-autosolver_extension
+   ```
+2. Open `chrome://extensions` in Chrome and enable **Developer mode**.
+3. Select **Load unpacked** and choose the folder containing `manifest.json`.
+4. Open the extension popup's **Settings** tab and select a provider, model, and API key.
+5. Use the Advanced Options page for custom prompts and additional configuration.
 
----
+## Security and responsible use
 
-## 📁 File Structure & Responsibilities
+- API keys are configured locally through the extension interface and stored using Chrome extension storage; never commit credentials.
+- Prompts may send problem text and related context to the selected model provider.
+- Review generated code and test it before submission. AI-generated code can be incomplete or incorrect.
+- Use automated submission and navigation only in accordance with the platform's applicable rules.
 
-| File | Context / World | Primary Responsibility |
-|---|---|---|
-| `manifest.json` | — | Chrome Manifest V3 permissions, service worker, content script rules, host permissions |
-| `background.js` | Service Worker | AI Provider Strategy, Prompt Builder, Sanitizer, History Manager, Trigger Alarms |
-| `content.js` | Isolated World | GraphQL scraper, DOM fallback scraper, SPA navigation observer, postMessage bridge |
-| `inject.js` | Main (Page) World | Direct `window.monaco` manipulation, cursor & undo stack management, submit button trigger |
-| `popup.html` / `popup.js` | Extension Popup | Tabbed dashboard UI, provider settings, AI suite actions, history viewer, theme toggle |
-| `options.html` / `options.js` | Extension Options | Advanced prompt customization, language overrides, cache management |
+## Main files
 
----
+| File | Responsibility |
+|---|---|
+| `manifest.json` | Manifest V3 metadata and permissions |
+| `background.js` | Provider requests and workflow orchestration |
+| `content.js` | Page extraction and message handling |
+| `inject.js` | Monaco editor and page interaction bridge |
+| `popup.html` / `popup.js` | Popup controls and provider settings |
+| `options.html` / `options.js` | Advanced configuration |
 
-## ⚡ Setup & Installation
+## Author
 
-1. **Obtain an API Key**:
-   - **Groq (Default):** Create a free key at [console.groq.com](https://console.groq.com) (Key starts with `gsk_...`).
-   - **Google Gemini:** Get a key at [Google AI Studio](https://aistudio.google.com/).
-   - **Anthropic Claude:** Get a key at [console.anthropic.com](https://console.anthropic.com).
-2. **Load Unpacked Extension**:
-   - Open Chrome and navigate to `chrome://extensions`.
-   - Enable **Developer mode** (toggle in upper right corner).
-   - Click **Load unpacked** and select this directory.
-3. **Configure Options**:
-   - Click the extension icon in the toolbar.
-   - Enter your **API Key** in the Settings tab (Groq is configured by default).
-   - Click **Save Settings**.
-4. **Solve LeetCode Problems**:
-   - Open any problem on `leetcode.com/problems/*`.
-   - Click **Solve Current Problem Now** in the extension popup.
-
----
-
-## 🔒 Security & Best Practices
-
-- **API Key Storage**: Stored exclusively in `chrome.storage.sync` (never transmitted except directly to the selected provider's official API endpoint).
-- **Output Sanitization**: All AI output is passed through strict sanitization routines to prevent non-code code injection into the editor.
-- **Message Validation**: `postMessage` origin and `source` validation between `content.js` and `inject.js`.
-
+**AditiGem** — [GitHub](https://github.com/AditiGem)
